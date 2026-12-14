@@ -1,53 +1,56 @@
 # Doortz
 
-**Doortz** es una propuesta de lenguaje de programación orientado a entidades y eventos. Permite definir entidades, sus estados, los eventos que reciben y las reacciones que ejecutan.
+**Doortz** is AtDev's behavior-oriented programming language. Its official package manager, **Room**, is developed in this same repository.
 
-> **Estado del proyecto:** etapa de diseño. La sintaxis de este repositorio es una propuesta inicial; todavía no hay compilador, intérprete ni runtime implementados.
+> Define entities. Give them states. Make them react.
 
-## Idea central
+## Monorepo layout
 
-Un programa Doortz describe entidades con un estado explícito y transiciones provocadas por eventos. Las reglas de transición indican qué evento se acepta, en qué estado, qué acciones ocurren y cuál será el siguiente estado.
+- `cmd/doortz` — Doortz interpreter CLI
+- `cmd/room` — Room package-manager CLI
+- `internal/doortz` — language runtime
+- `internal/room` — manifests, package archives and installation
+- `examples` — example programs and packages
+- `docs` — architecture and language documentation
 
-## Ejemplo de diseño
+## Build
 
-```doortz
-entity Puerta {
-  state Cerrada
-  state Abierta
-  initial Cerrada
+Requires Go 1.23 or newer.
 
-  on Abrir when state == Cerrada {
-    emit Sonido("clic")
-    transition to Abierta
-  }
-
-  on Cerrar when state == Abierta {
-    transition to Cerrada
-  }
-}
-
-create puerta as Puerta
-send Abrir to puerta
+```sh
+go build -o doortz ./cmd/doortz
+go build -o room ./cmd/room
 ```
 
-El ejemplo ilustra la dirección de diseño; no se puede ejecutar todavía.
+## Run Doortz
 
-## Objetivos iniciales
+```sh
+./doortz run examples/door.dor
+```
 
-- Hacer explícitos los estados válidos de cada entidad.
-- Modelar el comportamiento como reacciones a eventos.
-- Facilitar la lectura de las transiciones y sus condiciones.
-- Definir reglas claras para eventos inválidos, concurrencia y efectos secundarios antes de implementar el runtime.
+## Use Room
 
-## Documentación
+```sh
+./room init my-package
+cd my-package
+../room build
+../room install .
+../room list
+../room install ../some-package -g
+../room list -g
+```
 
-- [Diseño inicial del lenguaje](docs/language-design.md)
-- [Hoja de ruta](ROADMAP.md)
+Local packages are installed in `.room/packages` under the current working directory.
+Global packages are installed in `~/.room/packages`, without administrator privileges.
 
-## Participar
+## Current implementation scope
 
-Las propuestas y discusiones son bienvenidas mediante Issues y Pull Requests. Por ahora, las decisiones descritas en `docs/language-design.md` son provisionales y pueden cambiar.
+Room v0.1 creates distributable `.room` ZIP archives with SHA-256 checksums and supports
+local-directory/archive installation. It does not yet provide native compilation,
+dependency resolution from a remote registry, package search, or publishing.
+Native compilation will be connected through a stable Doortz compiler interface.
+The Room Registry will be a separately deployable service in a future milestone.
 
-## Licencia
+## License
 
-Aún no se ha elegido una licencia. Hasta que se agregue una, no se concede una licencia explícita para reutilizar, distribuir o modificar este material.
+MIT
