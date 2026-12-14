@@ -1,0 +1,32 @@
+name: Go CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: Format check
+        run: |
+          test -z "$(gofmt -l cmd internal)"
+      - name: Test
+        run: go test ./...
+      - name: Build Doortz
+        run: go build -o /tmp/doortz ./cmd/doortz
+      - name: Build Room
+        run: go build -o /tmp/room ./cmd/room
+      - name: Run Doortz example
+        run: /tmp/doortz run examples/door.dor
+      - name: Verify Room package build
+        run: |
+          cd examples/hello-room
+          /tmp/room build
+          test -s build/hello-room-1.0.0.room
