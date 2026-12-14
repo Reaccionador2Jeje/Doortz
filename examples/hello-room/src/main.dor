@@ -1,0 +1,7 @@
+behavior Greeter {
+    state quiet
+    on greet {
+        set state greeted
+        emit greeter.hello
+    }
+}
