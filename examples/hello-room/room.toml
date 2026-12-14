@@ -1,0 +1,10 @@
+[package]
+name = "hello-room"
+version = "1.0.0"
+description = "A minimal Room package"
+authors = ["AtDev"]
+language = "doortz"
+
+[build]
+entry = "src/main.dor"
+output = "build"
