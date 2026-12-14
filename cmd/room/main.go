@@ -1,0 +1,11 @@
+package main
+import("flag";"fmt";"os";"github.com/Reaccionador2Jeje/Doortz/internal/room")
+const version="0.1.0"
+func usage(){fmt.Printf("ROOM v%s — Doortz package manager\nUsage: room init [dir] | build [dir] | install <source> [-g] | uninstall <name> [-g] | list [-g] | info [dir]\n",version)}
+func main(){if len(os.Args)<2{usage();return};var e error;switch os.Args[1]{case "-h","--help","help":usage();case "-v","--version":fmt.Println("room v"+version);case "init":d:=".";if len(os.Args)>2{d=os.Args[2]};e=room.Init(d);if e==nil{fmt.Println("Initialized package",d)}
+case "build":d:=".";if len(os.Args)>2{d=os.Args[2]};var a,s string;a,s,e=room.Build(d);if e==nil{fmt.Println("Built:",a);fmt.Println("SHA-256:",s);fmt.Println("Note: v0.1 packages source; native compilation is not implemented yet.")}
+case "install":e=install(os.Args[2:]);case "uninstall":e=uninstall(os.Args[2:]);case "list":e=list(os.Args[2:]);case "info":d:=".";if len(os.Args)>2{d=os.Args[2]};e=info(d);default:usage();e=fmt.Errorf("unknown command %q",os.Args[1])};if e!=nil{fmt.Fprintln(os.Stderr,"room:",e);os.Exit(1)}}
+func install(a []string)error{f:=flag.NewFlagSet("install",flag.ContinueOnError);g:=f.Bool("g",false,"global");gl:=f.Bool("global",false,"global");if e:=f.Parse(a);e!=nil{return e};if f.NArg()!=1{return fmt.Errorf("usage: room install <source> [-g]")};n,v,e:=room.Install(f.Arg(0),*g||*gl);if e==nil{scope:="locally";if *g||*gl{scope="globally"};fmt.Printf("Installed %s@%s %s\n",n,v,scope)};return e}
+func uninstall(a []string)error{f:=flag.NewFlagSet("uninstall",flag.ContinueOnError);g:=f.Bool("g",false,"global");gl:=f.Bool("global",false,"global");if e:=f.Parse(a);e!=nil{return e};if f.NArg()!=1{return fmt.Errorf("usage: room uninstall <name> [-g]")};return room.Uninstall(f.Arg(0),*g||*gl)}
+func list(a []string)error{f:=flag.NewFlagSet("list",flag.ContinueOnError);g:=f.Bool("g",false,"global");gl:=f.Bool("global",false,"global");if e:=f.Parse(a);e!=nil{return e};n,e:=room.List(*g||*gl);if e!=nil{return e};if len(n)==0{fmt.Println("No packages installed.");return nil};for _,v:=range n{fmt.Println(v)};return nil}
+func info(d string)error{m,r,e:=room.Load(d);if e!=nil{return e};fmt.Printf("%s@%s\n%s\nLanguage: %s\nEntry: %s\nRoot: %s\n",m.Name,m.Version,m.Description,m.Language,m.Entry,r);return nil}
