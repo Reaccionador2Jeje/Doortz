@@ -21,3 +21,21 @@ func TestSearchAndDownload(t *testing.T) {
 	rec=httptest.NewRecorder(); s.Handler().ServeHTTP(rec,httptest.NewRequest("GET","/v1/packages/hello/1.0.0/download",nil))
 	if rec.Code!=200||rec.Body.String()!="archive"{t.Fatalf("download failed: %d %q",rec.Code,rec.Body.String())}
 }
+
+func TestPublishRequiresToken(t *testing.T) {
+	s:=&Server{Root:t.TempDir(),Token:"secret"}
+	rec:=httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec,httptest.NewRequest("POST","/v1/packages",nil))
+	if rec.Code!=401 { t.Fatalf("expected 401, got %d",rec.Code) }
+}
+
+func TestValidateArchiveMatchesManifest(t *testing.T) {
+	path:=filepath.Join(t.TempDir(),"hello.room")
+	f,err:=os.Create(path);if err!=nil{t.Fatal(err)}
+	z:=zip.NewWriter(f)
+	w,err:=z.Create("room.toml");if err!=nil{t.Fatal(err)}
+	_,_=w.Write([]byte("[package]\nname = \"hello\"\nversion = \"1.0.0\"\n"))
+	if err=z.Close();err!=nil{t.Fatal(err)};if err=f.Close();err!=nil{t.Fatal(err)}
+	if err=validateArchive(path,"hello","1.0.0");err!=nil{t.Fatal(err)}
+	if err=validateArchive(path,"other","1.0.0");err==nil{t.Fatal("expected package name mismatch")}
+}
