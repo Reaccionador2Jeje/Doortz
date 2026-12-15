@@ -1,0 +1,8 @@
+// Values, variables, arithmetic and string concatenation.
+let width = 7
+let height = 6
+let area = width * height
+let label = "Area: " + area
+print label
+print area + 2
+print (width + height) * 2
