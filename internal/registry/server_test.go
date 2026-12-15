@@ -40,3 +40,21 @@ func TestValidateArchiveMatchesManifest(t *testing.T) {
 	if err=validateArchive(path,"hello","1.0.0");err!=nil{t.Fatal(err)}
 	if err=validateArchive(path,"other","1.0.0");err==nil{t.Fatal("expected package name mismatch")}
 }
+
+func TestVersionHistoryEndpoint(t *testing.T) {
+	root:=t.TempDir()
+	for _,version:=range []string{"1.0.0","2.0.0"} {
+		dir:=filepath.Join(root,"sample","v"+version)
+		if err:=os.MkdirAll(dir,0755);err!=nil{t.Fatal(err)}
+		p:=Package{Name:"sample",Version:version}
+		b,_:=json.Marshal(p)
+		if err:=os.WriteFile(filepath.Join(dir,"package.json"),b,0644);err!=nil{t.Fatal(err)}
+	}
+	s:=&Server{Root:root}
+	rec:=httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec,httptest.NewRequest("GET","/v1/packages/sample/versions",nil))
+	if rec.Code!=200{t.Fatalf("expected 200, got %d",rec.Code)}
+	var got []Package
+	if err:=json.Unmarshal(rec.Body.Bytes(),&got);err!=nil{t.Fatal(err)}
+	if len(got)!=2{t.Fatalf("expected two versions, got %d",len(got))}
+}
