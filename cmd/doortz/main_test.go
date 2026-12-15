@@ -48,7 +48,7 @@ func TestEntitiesHaveIndependentState(t *testing.T) {
 	if err := runWithOutput(string(data), &out); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := out.String(), "event: door.opened\\nopen\\nclosed\\n"; got != want {
+	if got, want := out.String(), "event: door.opened\nopen\nclosed\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }
