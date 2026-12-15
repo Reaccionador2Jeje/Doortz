@@ -1,13 +1,13 @@
 package registry
 
 import (
-	"encoding/json"
+	"archive/zip"\n\t"bufio"\n\t"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
+	"sort"\n\t"strconv"
 	"strings"
 	"time"
 )
@@ -67,9 +67,32 @@ func (s *Server) publish(w http.ResponseWriter,r *http.Request) {
 	dir:=filepath.Join(s.packageDir(name),"v"+version); if err=os.MkdirAll(dir,0755);err!=nil{writeJSON(w,500,map[string]string{"error":"cannot store package"});return}
 	tmp,err:=os.CreateTemp(dir,"upload-*.tmp"); if err!=nil{writeJSON(w,500,map[string]string{"error":"cannot store package"});return}; defer os.Remove(tmp.Name())
 	n,err:=io.Copy(tmp,io.LimitReader(src,limit+1)); closeErr:=tmp.Close(); if err!=nil||closeErr!=nil||n>limit{writeJSON(w,400,map[string]string{"error":"invalid upload"});return}
-	target:=filepath.Join(dir,name+"-"+version+".room"); if err=os.Rename(tmp.Name(),target);err!=nil{writeJSON(w,500,map[string]string{"error":"cannot finalize package"});return}
+	target:=filepath.Join(dir,name+"-"+version+".room")
+	if _,statErr:=os.Stat(target);statErr==nil { writeJSON(w,409,map[string]string{"error":"this package version already exists"});return }
+	if err=validateArchive(tmp.Name(),name,version);err!=nil { writeJSON(w,400,map[string]string{"error":err.Error()});return }
+	if err=os.Rename(tmp.Name(),target);err!=nil{writeJSON(w,500,map[string]string{"error":"cannot finalize package"});return}
 	p:=Package{Name:name,Version:version,Description:r.FormValue("description"),Download:"/v1/packages/"+name+"/"+version+"/download",PublishedAt:time.Now().UTC()}
 	b,_:=json.MarshalIndent(p,"","  "); if err=os.WriteFile(filepath.Join(dir,"package.json"),b,0644);err!=nil{writeJSON(w,500,map[string]string{"error":"cannot write package metadata"});return}
 	writeJSON(w,201,p)
 }
 func validPart(v string)bool { if v==""||v=="."||v==".."||len(v)>100{return false}; for _,c:=range v {if !(c>='a'&&c<='z'||c>='A'&&c<='Z'||c>='0'&&c<='9'||c=='-'||c=='_'||c=='.'){return false}}; return true }
+
+func validateArchive(path,name,version string) error {
+	z,err:=zip.OpenReader(path); if err!=nil{return fmt.Errorf("invalid .room ZIP archive")}
+	defer z.Close()
+	var manifest *zip.File
+	var total uint64
+	for _,f:=range z.File {
+		clean:=filepath.Clean(filepath.FromSlash(f.Name))
+		if filepath.IsAbs(clean)||clean==".."||strings.HasPrefix(clean,".."+string(filepath.Separator)){return fmt.Errorf("archive contains an unsafe path")}
+		total+=f.UncompressedSize64
+		if total>64<<20{return fmt.Errorf("archive expands beyond the 64 MiB safety limit")}
+		if clean=="room.toml"{manifest=f}
+	}
+	if manifest==nil||manifest.UncompressedSize64>1<<20{return fmt.Errorf("archive must contain a room.toml manifest under 1 MiB")}
+	rc,err:=manifest.Open();if err!=nil{return err};defer rc.Close()
+	s:=bufio.NewScanner(rc); section:=""; foundName,foundVersion:="",""
+	for s.Scan(){line:=strings.TrimSpace(s.Text());if strings.HasPrefix(line,"[")&&strings.HasSuffix(line,"]"){section=strings.TrimSpace(line[1:len(line)-1]);continue};if section!="package"{continue};parts:=strings.SplitN(line,"=",2);if len(parts)!=2{continue};key:=strings.TrimSpace(parts[0]);if key!="name"&&key!="version"{continue};value,err:=strconv.Unquote(strings.TrimSpace(parts[1]));if err!=nil{return fmt.Errorf("invalid room.toml package metadata")};if key=="name"{foundName=value}else{foundVersion=value}}
+	if err=s.Err();err!=nil{return err};if foundName!=name||foundVersion!=version{return fmt.Errorf("archive manifest must declare %s@%s",name,version)}
+	return nil
+}
