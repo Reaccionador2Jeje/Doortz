@@ -38,3 +38,17 @@ func TestDivisionByZero(t *testing.T) {
 		t.Fatal("expected division-by-zero error")
 	}
 }
+
+func TestEntitiesHaveIndependentState(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "examples", "entities.dor"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := runWithOutput(string(data), &out); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.String(), "event: door.opened\\nopen\\nclosed\\n"; got != want {
+		t.Fatalf("output = %q, want %q", got, want)
+	}
+}
