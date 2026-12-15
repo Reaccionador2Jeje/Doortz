@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Discover packages for Doortz with Room Registry.">
+  <title>Room Registry — Doortz</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">R</span><span>room<span class="muted">registry</span><small>THE DOORTZ PACKAGE INDEX</small></span></a>
+    <a class="github" href="https://github.com/Reaccionador2Jeje/Doortz" target="_blank" rel="noreferrer">GitHub ↗</a>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span class="pulse"></span> THE OFFICIAL DOORTZ PACKAGE INDEX</div>
+      <h1>Packages that make<br><span>behavior happen.</span></h1>
+      <p>Explore community packages built for Doortz. Find a tool, inspect its releases, and install it with Room.</p>
+      <form id="search-form" class="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="query" type="search" placeholder="Search packages…" autocomplete="off" aria-label="Search packages">
+        <button type="submit">Search</button>
+      </form>
+      <div class="install-hint">Install with <code>room install package-name</code></div>
+    </section>
+    <section class="catalog">
+      <div class="section-head"><div><div class="eyebrow">DISCOVER</div><h2 id="catalog-title">Explore packages</h2></div><span id="result-count" class="count">Connecting…</span></div>
+      <div id="status" class="status" role="status">Connecting to Room Registry…</div>
+      <div id="packages" class="packages"></div>
+    </section>
+    <section class="detail hidden" id="detail">
+      <button id="back" class="back" type="button">← Back to packages</button>
+      <div id="detail-content"></div>
+    </section>
+    <section class="connect">
+      <div><div class="eyebrow">REGISTRY CONNECTION</div><h2>Connect a registry</h2><p>Enter the public URL of a deployed Room Registry. This page is a read-only catalog; publish packages securely with the Room CLI.</p></div>
+      <form id="connection-form"><label for="api-url">Registry API URL</label><div class="connect-row"><input id="api-url" type="url" placeholder="https://registry.example.com" required><button type="submit">Connect</button></div><small id="connection-note">The URL is saved only in this browser.</small></form>
+    </section>
+  </main>
+  <footer><span>ROOM · PART OF THE DOORTZ ECOSYSTEM</span><a href="https://github.com/Reaccionador2Jeje/Doortz/blob/main/docs/ROOM.md">Documentation ↗</a></footer>
+  <script src="./app.js"></script>
+</body>
+</html>
