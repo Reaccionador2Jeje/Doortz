@@ -33,9 +33,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"status":"ok","service":"room-registry"}) })
 	mux.HandleFunc("GET /v1/packages", s.search)
 	mux.HandleFunc("GET /v1/packages/{name}", s.info)
+	mux.HandleFunc("GET /v1/packages/{name}/versions", s.versions)
 	mux.HandleFunc("GET /v1/packages/{name}/{version}/download", s.download)
 	mux.HandleFunc("POST /v1/packages", s.publish)
-	return securityHeaders(mux)
+	return cors(securityHeaders(mux))
 }
 
 func securityHeaders(next http.Handler) http.Handler { return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request) { w.Header().Set("X-Content-Type-Options","nosniff"); w.Header().Set("Cache-Control","no-store"); next.ServeHTTP(w,r) }) }
@@ -103,4 +104,29 @@ func validateArchive(path,name,version string) error {
 	for s.Scan(){line:=strings.TrimSpace(s.Text());if strings.HasPrefix(line,"[")&&strings.HasSuffix(line,"]"){section=strings.TrimSpace(line[1:len(line)-1]);continue};if section!="package"{continue};parts:=strings.SplitN(line,"=",2);if len(parts)!=2{continue};key:=strings.TrimSpace(parts[0]);if key!="name"&&key!="version"{continue};value,err:=strconv.Unquote(strings.TrimSpace(parts[1]));if err!=nil{return fmt.Errorf("invalid room.toml package metadata")};if key=="name"{foundName=value}else{foundVersion=value}}
 	if err=s.Err();err!=nil{return err};if foundName!=name||foundVersion!=version{return fmt.Errorf("archive manifest must declare %s@%s",name,version)}
 	return nil
+}
+
+func cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin","*")
+		w.Header().Set("Access-Control-Allow-Methods","GET, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers","Content-Type")
+		if r.Method=="OPTIONS" { w.WriteHeader(http.StatusNoContent); return }
+		next.ServeHTTP(w,r)
+	})
+}
+
+func (s *Server) versions(w http.ResponseWriter,r *http.Request) {
+	name:=r.PathValue("name")
+	if !validPart(name) { writeJSON(w,400,map[string]string{"error":"invalid package name"});return }
+	entries,err:=os.ReadDir(s.packageDir(name))
+	if err!=nil { writeJSON(w,404,map[string]string{"error":"package not found"});return }
+	out:=make([]Package,0,len(entries))
+	for _,entry:=range entries {
+		if !entry.IsDir()||!strings.HasPrefix(entry.Name(),"v"){continue}
+		b,err:=os.ReadFile(filepath.Join(s.packageDir(name),entry.Name(),"package.json"));if err!=nil{continue}
+		var p Package;if json.Unmarshal(b,&p)==nil{out=append(out,p)}
+	}
+	sort.Slice(out,func(i,j int)bool{return out[i].PublishedAt.After(out[j].PublishedAt)})
+	writeJSON(w,200,out)
 }
