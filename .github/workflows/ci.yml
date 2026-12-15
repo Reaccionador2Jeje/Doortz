@@ -22,6 +22,8 @@ jobs:
         run: go build -o /tmp/doortz ./cmd/doortz
       - name: Build Room
         run: go build -o /tmp/room ./cmd/room
+      - name: Build Room Registry
+        run: go build -o /tmp/room-registry ./cmd/room-registry
       - name: Run Doortz example
         run: /tmp/doortz run examples/door.dor
       - name: Verify Room package build
