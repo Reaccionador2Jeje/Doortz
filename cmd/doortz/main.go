@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"regexp"
 	"strconv"
@@ -99,14 +100,16 @@ func parse(src string)([]*behavior,[][]string,error){
 	}}
 	return defs,cmds,nil
 }
-func run(src string)error{
+func run(src string) error { return runWithOutput(src, os.Stdout) }
+
+func runWithOutput(src string, out io.Writer) error {
 	defs,cmds,e:=parse(src);if e!=nil{return e};bs:=map[string]*behavior{};for _,b:=range defs{if bs[b.name]!=nil{return fmt.Errorf("duplicate behavior %q",b.name)};bs[b.name]=b}
 	instances:=map[string]*instance{};vars:=map[string]value{}
 	for _,c:=range cmds{switch c[0]{
 	case "create":b:=bs[c[1]];if b==nil{return fmt.Errorf("unknown behavior %q",c[1])};if instances[c[2]]!=nil{return fmt.Errorf("instance %q already exists",c[2])};instances[c[2]]=&instance{b,b.initial}
 	case "send":i:=instances[c[1]];if i==nil{return fmt.Errorf("unknown instance %q",c[1])};acts,ok:=i.behavior.handlers[c[2]];if !ok{return fmt.Errorf("%s does not handle %q",i.behavior.name,c[2])};for _,a:=range acts{if a.kind=="set"{i.state=a.value}else{fmt.Printf("event: %s\n",a.value)}}
 	case "let":if _,ok:=vars[c[1]];ok{return fmt.Errorf("variable %q is already defined",c[1])};v,err:=eval(c[2:],vars,instances);if err!=nil{return fmt.Errorf("let %s: %w",c[1],err)};vars[c[1]]=v
-	case "print":v,err:=eval(c[1:],vars,instances);if err!=nil{return fmt.Errorf("print: %w",err)};fmt.Println(v.String())
+	case "print":v,err:=eval(c[1:],vars,instances);if err!=nil{return fmt.Errorf("print: %w",err)};fmt.Fprintln(out, v.String())
 	}}
 	return nil
 }
