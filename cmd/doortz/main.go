@@ -22,8 +22,11 @@ func lex(src string) []string {
 	for s.Scan() {
 		line := strings.TrimSpace(s.Text())
 		if line == "" || strings.HasPrefix(line, "//") { continue }
-		out = append(out, tokenRE.FindAllString(line, -1)...)
-		out = append(out, ";")
+		tokens := tokenRE.FindAllString(line, -1)
+		out = append(out, tokens...)
+		if len(tokens) > 0 && tokens[len(tokens)-1] != "{" {
+			out = append(out, ";")
+		}
 	}
 	return out
 }
