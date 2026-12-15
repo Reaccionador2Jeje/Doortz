@@ -1,0 +1,22 @@
+// Two entities share one behavior but keep independent state.
+behavior Door {
+    state closed
+
+    on open {
+        set state open
+        emit door.opened
+    }
+
+    on close {
+        set state closed
+        emit door.closed
+    }
+}
+
+create Door as frontDoor
+create Door as backDoor
+
+send frontDoor open
+
+print frontDoor.state
+print backDoor.state
