@@ -1,7 +1,7 @@
 package main
 import("flag";"fmt";"os";"github.com/Reaccionador2Jeje/Doortz/internal/room")
 const version="0.1.0"
-func usage(){fmt.Printf("ROOM v%s — Doortz package manager\nUsage: room init [dir] | build [dir] | install <source> [-g] | uninstall <name> [-g] | list [-g] | info [dir]\n",version)}
+func usage(){fmt.Printf("ROOM v%s — Doortz package manager\nUsage: room init [dir] | build [dir] | resolve [dir] | install <source> [-g] | uninstall <name> [-g] | list [-g] | info [dir]\n",version)}
 func main(){if len(os.Args)<2{usage();return};var e error;switch os.Args[1]{case "-h","--help","help":usage();case "-v","--version":fmt.Println("room v"+version);case "init":d:=".";if len(os.Args)>2{d=os.Args[2]};e=room.Init(d);if e==nil{fmt.Println("Initialized package",d)}
 case "build":d:=".";if len(os.Args)>2{d=os.Args[2]};var a,s string;a,s,e=room.Build(d);if e==nil{fmt.Println("Built:",a);fmt.Println("SHA-256:",s);fmt.Println("Note: v0.1 packages source; native compilation is not implemented yet.")}
 case "install":e=install(os.Args[2:]);case "uninstall":e=uninstall(os.Args[2:]);case "list":e=list(os.Args[2:]);case "info":d:=".";if len(os.Args)>2{d=os.Args[2]};e=info(d);default:usage();e=fmt.Errorf("unknown command %q",os.Args[1])};if e!=nil{fmt.Fprintln(os.Stderr,"room:",e);os.Exit(1)}}
