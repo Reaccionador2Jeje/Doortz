@@ -67,10 +67,10 @@ func packageChecksum(root string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func findInstalled(name string) (string, string, error) {
+func findInstalled(name, projectRoot string) (string, string, error) {
 	cwd, err := os.Getwd()
 	if err != nil { return "", "", err }
-	roots := []string{filepath.Join(cwd, ".room", "packages")}
+	roots := []string{filepath.Join(projectRoot, ".room", "packages")}
 	home, homeErr := os.UserHomeDir()
 	if homeErr == nil { roots = append(roots, filepath.Join(home, ".room", "packages")) }
 	for _, root := range roots {
@@ -107,7 +107,7 @@ func Resolve(dir string) (*Lockfile, error) {
 		for dep := range m.Dependencies { deps = append(deps, dep) }
 		sort.Strings(deps)
 		for _, dep := range deps {
-			depPath, _, findErr := findInstalled(dep)
+			depPath, _, findErr := findInstalled(dep, rootDir)
 			if findErr != nil { return findErr }
 			if err := visit(dep, m.Dependencies[dep], depPath); err != nil { return err }
 		}
@@ -125,7 +125,7 @@ func Resolve(dir string) (*Lockfile, error) {
 	for name := range manifest.Dependencies { names = append(names, name) }
 	sort.Strings(names)
 	for _, name := range names {
-		path, _, err := findInstalled(name)
+		path, _, err := findInstalled(name, rootDir)
 		if err != nil { return nil, err }
 		if err := visit(name, manifest.Dependencies[name], path); err != nil { return nil, err }
 	}
