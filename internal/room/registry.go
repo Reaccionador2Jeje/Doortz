@@ -2,6 +2,8 @@ package room
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -18,6 +20,7 @@ type RegistryPackage struct {
 	Version string `json:"version"`
 	Description string `json:"description"`
 	Download string `json:"download"`
+	SHA256 string `json:"sha256"`
 	PublishedAt time.Time `json:"published_at"`
 }
 
@@ -41,5 +44,13 @@ func PublishToRegistry(dir string) (RegistryPackage,error) {
 func InstallFromRegistry(name string,global bool)(RegistryPackage,error){
 	resp,e:=registryRequest("GET","/v1/packages/"+urlQuery(name),nil,false);if e!=nil{return RegistryPackage{},e};if resp.StatusCode!=200{resp.Body.Close();return RegistryPackage{},fmt.Errorf("package %q not found (%s)",name,resp.Status)};var p RegistryPackage;e=json.NewDecoder(resp.Body).Decode(&p);resp.Body.Close();if e!=nil{return p,e}
 	dl,e:=registryRequest("GET","/v1/packages/"+urlQuery(name)+"/"+urlQuery(p.Version)+"/download",nil,false);if e!=nil{return p,e};defer dl.Body.Close();if dl.StatusCode!=200{return p,fmt.Errorf("download failed: %s",dl.Status)}
-	tmp,e:=os.CreateTemp("","room-*.room");if e!=nil{return p,e};defer os.Remove(tmp.Name());_,e=io.Copy(tmp,io.LimitReader(dl.Body,32<<20+1));ce:=tmp.Close();if e!=nil{return p,e};if ce!=nil{return p,ce};if _,_,e=Install(tmp.Name(),global);e!=nil{return p,e};return p,nil
+	tmp,e:=os.CreateTemp("","room-*.room");if e!=nil{return p,e};defer os.Remove(tmp.Name());_,e=io.Copy(tmp,io.LimitReader(dl.Body,32<<20+1));ce:=tmp.Close();if e!=nil{return p,e};if ce!=nil{return p,ce};if e=verifyArchiveChecksum(tmp.Name(),p.SHA256);e!=nil{return p,e};if _,_,e=Install(tmp.Name(),global);e!=nil{return p,e};return p,nil
+}
+
+func verifyArchiveChecksum(path, expected string) error {
+	if expected=="" { return fmt.Errorf("registry response did not include an archive checksum") }
+	data,err:=os.ReadFile(path);if err!=nil{return err}
+	sum:=sha256.Sum256(data)
+	if !strings.EqualFold(hex.EncodeToString(sum[:]),expected){return fmt.Errorf("package checksum mismatch; archive was not installed")}
+	return nil
 }
