@@ -1,13 +1,16 @@
 package registry
 
 import (
-	"archive/zip"\n\t"bufio"\n\t"encoding/json"
+	"archive/zip"
+	"bufio"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"\n\t"strconv"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
