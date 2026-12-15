@@ -1,6 +1,7 @@
 package registry
 
-import (\n\t"archive/zip"
+import (
+	"archive/zip"
 	"encoding/json"
 	"net/http/httptest"
 	"os"
