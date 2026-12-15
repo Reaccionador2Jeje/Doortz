@@ -68,8 +68,6 @@ func packageChecksum(root string) (string, error) {
 }
 
 func findInstalled(name, projectRoot string) (string, string, error) {
-	cwd, err := os.Getwd()
-	if err != nil { return "", "", err }
 	roots := []string{filepath.Join(projectRoot, ".room", "packages")}
 	home, homeErr := os.UserHomeDir()
 	if homeErr == nil { roots = append(roots, filepath.Join(home, ".room", "packages")) }
