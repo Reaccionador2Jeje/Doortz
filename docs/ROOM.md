@@ -51,7 +51,7 @@ ROOM_REGISTRY_TOKEN="replace-with-a-long-random-secret" go run ./cmd/room-regist
 The service provides:
 - `GET /health`
 - `GET /v1/packages?q=term`
-- `GET /v1/packages/{name}`
+- `GET /v1/packages/{name}`\n- `GET /v1/packages/{name}/versions` — release history for the web catalog
 - `GET /v1/packages/{name}/{version}/download`
 - `POST /v1/packages` (Bearer token; multipart upload)
 
@@ -68,7 +68,7 @@ room install animation -g
 room publish
 ```
 
-The registry is a deployable service, not a hosted public endpoint yet. You must deploy it and configure durable storage and a strong private token before other users can access it. The included filesystem backend is intended for a persistent-volume deployment; ephemeral hosting storage will lose published packages.
+The web catalog is in `web/room-registry`. It can be served as a static site; enter the deployed registry URL in its connection panel or use `?api=https://your-registry.example`. The API supports public browser GET requests with CORS. The catalog is read-only and never handles publishing tokens. The registry is a deployable service, not a hosted public endpoint yet. You must deploy it and configure durable storage and a strong private token before other users can access it. The included filesystem backend is intended for a persistent-volume deployment; ephemeral hosting storage will lose published packages.
 
 ## Storage and package format
 
