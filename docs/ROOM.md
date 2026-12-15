@@ -55,7 +55,7 @@ The service provides:
 - `GET /v1/packages/{name}/{version}/download`
 - `POST /v1/packages` (Bearer token; multipart upload)
 
-Publishing validates the ZIP archive, checks that its root `room.toml` matches the submitted package name and version, limits compressed uploads to 32 MiB and expanded content to 64 MiB, and refuses to overwrite an existing version. The registry stores package archives and metadata on its configured filesystem.
+Publishing validates the ZIP archive, checks that its root `room.toml` matches the submitted package name and version, limits compressed uploads to 32 MiB and expanded content to 64 MiB, and refuses to overwrite an existing version. The registry returns a SHA-256 digest; Room verifies the downloaded archive against it before installation. The registry stores package archives and metadata on its configured filesystem.
 
 For a client:
 
