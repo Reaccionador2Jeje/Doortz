@@ -8,8 +8,10 @@
 
 - `cmd/doortz` — Doortz interpreter CLI
 - `cmd/room` — Room package-manager CLI
-- `internal/doortz` — language runtime
-- `internal/room` — manifests, package archives and installation
+- `cmd/room-registry` — self-hostable package registry
+- `internal/room` — manifests, package archives, dependency resolution and installation
+- `internal/registry` — registry HTTP API
+- `web/room-registry` — static Room package catalog
 - `examples` — example programs and packages
 - `docs` — architecture and language documentation
 
@@ -20,6 +22,7 @@ Requires Go 1.23 or newer.
 ```sh
 go build -o doortz ./cmd/doortz
 go build -o room ./cmd/room
+go build -o room-registry ./cmd/room-registry
 ```
 
 ## Run Doortz
@@ -36,20 +39,25 @@ cd my-package
 ../room build
 ../room install .
 ../room list
-../room install ../some-package -g
-../room list -g
 ```
 
-Local packages are installed in `.room/packages` under the current working directory.
-Global packages are installed in `~/.room/packages`, without administrator privileges.
+Local packages are installed in `.room/packages` under the current working directory. Global packages are installed in `~/.room/packages`, without administrator privileges.
+
+## Room Registry
+
+Room includes a self-hostable package registry API and a static web catalog in `web/room-registry`. The catalog supports package search, package details, version history, and copyable install commands. Configure its API URL in the page; the catalog is read-only and never stores publishing credentials.
+
+Start the registry:
+
+```sh
+ROOM_REGISTRY_TOKEN="use-a-long-private-token" ./room-registry --listen :8080 --data ./room-registry-data
+```
+
+See [Room documentation](docs/ROOM.md) for API routes, publishing, and deployment requirements. The registry is deployable but is not hosted publicly by this repository. Use persistent storage and HTTPS for a public deployment.
 
 ## Current implementation scope
 
-Room v0.1 creates distributable `.room` ZIP archives with SHA-256 checksums and supports
-local-directory/archive installation. It does not yet provide native compilation,
-dependency resolution from a remote registry, package search, or publishing.
-Native compilation will be connected through a stable Doortz compiler interface.
-The Room Registry will be a separately deployable service in a future milestone.
+Room creates distributable `.room` source archives, resolves dependencies already installed locally or globally, writes a deterministic lockfile, and supports local and registry-based package installation. The registry supports search, metadata, version history, downloads, and authenticated publishing. Native compilation and automatic remote dependency resolution are not implemented yet.
 
 ## License
 
