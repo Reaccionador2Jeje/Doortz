@@ -31,7 +31,7 @@ go build -o room-registry ./cmd/room-registry
 ./doortz run examples/door.dor
 ```
 
-## Use Room
+## Language\n\nThe interpreter supports behavior declarations, event handlers, instances, state access, variables, integer arithmetic, strings, booleans, and expression output. See [Language Guide](docs/LANGUAGE.md).\n\n```sh\ngo run ./cmd/doortz run examples/expressions.dor\n```\n\n## Use Room
 
 ```sh
 ./room init my-package
