@@ -41,5 +41,5 @@ func PublishToRegistry(dir string) (RegistryPackage,error) {
 func InstallFromRegistry(name string,global bool)(RegistryPackage,error){
 	resp,e:=registryRequest("GET","/v1/packages/"+urlQuery(name),nil,false);if e!=nil{return RegistryPackage{},e};if resp.StatusCode!=200{resp.Body.Close();return RegistryPackage{},fmt.Errorf("package %q not found (%s)",name,resp.Status)};var p RegistryPackage;e=json.NewDecoder(resp.Body).Decode(&p);resp.Body.Close();if e!=nil{return p,e}
 	dl,e:=registryRequest("GET","/v1/packages/"+urlQuery(name)+"/"+urlQuery(p.Version)+"/download",nil,false);if e!=nil{return p,e};defer dl.Body.Close();if dl.StatusCode!=200{return p,fmt.Errorf("download failed: %s",dl.Status)}
-	tmp,e:=os.CreateTemp("","room-*.room");if e!=nil{return p,e};defer os.Remove(tmp.Name());_,e=io.Copy(tmp,io.LimitReader(dl.Body,32<<20+1));ce:=tmp.Close();if e!=nil{return p,e};if ce!=nil{return p,ce};if _,e=Install(tmp.Name(),global);e!=nil{return p,e};return p,nil
+	tmp,e:=os.CreateTemp("","room-*.room");if e!=nil{return p,e};defer os.Remove(tmp.Name());_,e=io.Copy(tmp,io.LimitReader(dl.Body,32<<20+1));ce:=tmp.Close();if e!=nil{return p,e};if ce!=nil{return p,ce};if _,_,e=Install(tmp.Name(),global);e!=nil{return p,e};return p,nil
 }
