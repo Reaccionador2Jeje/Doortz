@@ -2,6 +2,8 @@ package registry
 
 import (
 	"archive/zip"
+	"crypto/sha256"
+	"encoding/hex"
 	"bufio"
 	"encoding/json"
 	"fmt"
@@ -20,6 +22,7 @@ type Package struct {
 	Version string `json:"version"`
 	Description string `json:"description"`
 	Download string `json:"download"`
+	SHA256 string `json:"sha256"`
 	PublishedAt time.Time `json:"published_at"`
 }
 
@@ -74,7 +77,9 @@ func (s *Server) publish(w http.ResponseWriter,r *http.Request) {
 	if _,statErr:=os.Stat(target);statErr==nil { writeJSON(w,409,map[string]string{"error":"this package version already exists"});return }
 	if err=validateArchive(tmp.Name(),name,version);err!=nil { writeJSON(w,400,map[string]string{"error":err.Error()});return }
 	if err=os.Rename(tmp.Name(),target);err!=nil{writeJSON(w,500,map[string]string{"error":"cannot finalize package"});return}
-	p:=Package{Name:name,Version:version,Description:r.FormValue("description"),Download:"/v1/packages/"+name+"/"+version+"/download",PublishedAt:time.Now().UTC()}
+	archiveBytes,readErr:=os.ReadFile(target); if readErr!=nil { writeJSON(w,500,map[string]string{"error":"cannot verify stored package"});return }
+	sum:=sha256.Sum256(archiveBytes)
+	p:=Package{Name:name,Version:version,Description:r.FormValue("description"),Download:"/v1/packages/"+name+"/"+version+"/download",SHA256:hex.EncodeToString(sum[:]),PublishedAt:time.Now().UTC()}
 	b,_:=json.MarshalIndent(p,"","  "); if err=os.WriteFile(filepath.Join(dir,"package.json"),b,0644);err!=nil{writeJSON(w,500,map[string]string{"error":"cannot write package metadata"});return}
 	writeJSON(w,201,p)
 }
